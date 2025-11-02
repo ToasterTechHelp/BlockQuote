@@ -77,3 +77,12 @@ Mock generation supports reproducible seeds; OpenAI mode ignores the seed.
   Sends a user message to the summary agent (omit `persona_id`) or to a specific persona (include `persona_id`); both user and AI messages are persisted.
 
 The API auto-creates tables on startup. Delete `blockquote.db` to reset state during development.
+
+## Frontend Workflow
+
+1. **Sessions** – landing page lists prior scenarios and offers a “New Session” button.
+2. **Create** – form collects city, housing plan, persona count, and optional census tracts before triggering persona generation.
+3. **Curate** – review, edit, add, or remove personas before locking the scenario.
+4. **Dashboard** – explore persona decisions, chat with the summary agent, and message individual personas.
+
+Configure the frontend with `VITE_API_BASE_URL` (defaults to `http://localhost:8000`) and run `npm run dev`.

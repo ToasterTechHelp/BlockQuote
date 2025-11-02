@@ -1,8 +1,13 @@
-import type {
+﻿import type {
   CreateSessionPayload,
   Message,
   MessageThread,
+  Persona,
+  PersonaInput,
+  PersonaMutationResult,
   PersonaResponse,
+  ResponseRegenerateResult,
+  ScenarioSummary,
   SessionDetail,
   SessionMeta,
 } from '../types';
@@ -105,4 +110,81 @@ export async function createSession(
     body: JSON.stringify(payload),
   });
   return handleResponse<CreateSessionResponse>(response);
+}
+
+type PersonaMutationPayload = PersonaInput;
+
+function mapPersonaMutationResult(data: {
+  persona: Persona;
+  response?: PersonaResponse | null;
+  summary?: ScenarioSummary | null;
+}): PersonaMutationResult {
+  return {
+    persona: data.persona,
+    response: data.response ?? null,
+    summary: data.summary ?? null,
+  };
+}
+
+export async function addPersona(
+  sessionId: string,
+  payload: PersonaMutationPayload,
+): Promise<PersonaMutationResult> {
+  const response = await fetch(`${API_BASE_URL}/api/sessions/${sessionId}/personas`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await handleResponse<{ messages?: never } & PersonaMutationResult>(response);
+  return mapPersonaMutationResult(data as PersonaMutationResult);
+}
+
+export async function updatePersona(
+  sessionId: string,
+  personaId: string,
+  payload: Partial<PersonaMutationPayload>,
+): Promise<PersonaMutationResult> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/sessions/${sessionId}/personas/${personaId}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  const data = await handleResponse<PersonaMutationResult>(response);
+  return mapPersonaMutationResult(data);
+}
+
+export async function deletePersona(
+  sessionId: string,
+  personaId: string,
+): Promise<SessionDetail> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/sessions/${sessionId}/personas/${personaId}`,
+    {
+      method: 'DELETE',
+    },
+  );
+  return handleResponse<SessionDetail>(response);
+}
+
+type ResponseRegeneratePayload = {
+  persona_ids?: string[];
+  refresh_summary?: boolean;
+};
+
+export async function regenerateSessionResponses(
+  sessionId: string,
+  payload: ResponseRegeneratePayload = { refresh_summary: true },
+): Promise<ResponseRegenerateResult> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/sessions/${sessionId}/responses/regenerate`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return handleResponse<ResponseRegenerateResult>(response);
 }
