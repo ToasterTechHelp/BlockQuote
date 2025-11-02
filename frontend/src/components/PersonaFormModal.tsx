@@ -10,45 +10,65 @@ type Props = {
   submitting?: boolean;
 };
 
-const DEFAULT_PERSONA: PersonaInput = {
-  name: '',
-  age: 35,
-  gender: 'Female',
-  race: 'White',
-  education: "Bachelor's Degree",
-  household_income: 65000,
-  housing_costs: 1600,
-  marital_status: 'Single',
-  children: 0,
-  occupation: 'Community advocate',
-  household_composition: 'Lives alone in a two-bedroom apartment.',
-  neighborhood_history: 'Has lived in the neighborhood for 8 years.',
-  civic_engagement: 'Volunteers at the local community center twice a month.',
-  primary_concerns: ['Keeping rent stable', 'Maintaining community services'],
-  goals: ['Build emergency savings', 'Support neighborhood improvements'],
-  traits: ['community-minded', 'pragmatic', 'optimistic'],
-  metadata: {},
+type PersonaFormState = {
+  name: string;
+  age: string;
+  gender: string;
+  race: string;
+  education: string;
+  household_income: string;
+  housing_costs: string;
+  marital_status: string;
+  children: string;
+  occupation: string;
+  household_composition: string;
+  neighborhood_history: string;
+  civic_engagement: string;
+  primary_concerns: string;
+  goals: string;
+  traits: string;
 };
 
-function personaToInput(persona: Persona): PersonaInput {
+const EMPTY_FORM_STATE: PersonaFormState = {
+  name: '',
+  age: '',
+  gender: '',
+  race: '',
+  education: '',
+  household_income: '',
+  housing_costs: '',
+  marital_status: '',
+  children: '',
+  occupation: '',
+  household_composition: '',
+  neighborhood_history: '',
+  civic_engagement: '',
+  primary_concerns: '',
+  goals: '',
+  traits: '',
+};
+
+function personaToFormState(persona: Persona | undefined): PersonaFormState {
+  if (!persona) {
+    return EMPTY_FORM_STATE;
+  }
   return {
     name: persona.name,
-    age: persona.age,
+    age: String(persona.age),
     gender: persona.gender,
     race: persona.race,
     education: persona.education,
-    household_income: persona.household_income,
-    housing_costs: persona.housing_costs,
+    household_income: String(persona.household_income),
+    housing_costs: String(persona.housing_costs),
     marital_status: persona.marital_status,
-    children: persona.children,
+    children: String(persona.children),
     occupation: persona.occupation,
     household_composition: persona.household_composition,
     neighborhood_history: persona.neighborhood_history,
     civic_engagement: persona.civic_engagement,
-    primary_concerns: persona.primary_concerns,
-    goals: persona.goals,
-    traits: persona.traits,
-    metadata: persona.metadata,
+    primary_concerns: persona.primary_concerns.join(', '),
+    goals: persona.goals.join(', '),
+    traits: persona.traits.join(', '),
   };
 }
 
@@ -61,11 +81,11 @@ export function PersonaFormModal({
   submitting,
 }: Props) {
   const defaultValues = useMemo(
-    () => (initialPersona ? personaToInput(initialPersona) : DEFAULT_PERSONA),
+    () => personaToFormState(initialPersona),
     [initialPersona],
   );
 
-  const [formState, setFormState] = useState<PersonaInput>(defaultValues);
+  const [formState, setFormState] = useState<PersonaFormState>(defaultValues);
 
   useEffect(() => {
     setFormState(defaultValues);
@@ -74,39 +94,51 @@ export function PersonaFormModal({
   if (!open) return null;
 
   const handleTextChange =
-    (field: keyof PersonaInput) =>
+    (field: keyof PersonaFormState) =>
     (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const value = event.target.value;
       setFormState((prev) => ({
         ...prev,
-        [field]:
-          field === 'age' ||
-          field === 'children' ||
-          field === 'household_income' ||
-          field === 'housing_costs'
-            ? Number(value)
-            : value,
+        [field]: value,
       }));
     };
-
-  const handleArrayChange =
-    (field: 'primary_concerns' | 'goals' | 'traits') =>
-    (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      const value = event.target.value;
-      setFormState((prev) => ({
-        ...prev,
-        [field]: value
-          .split(',')
-          .map((item) => item.trim())
-          .filter(Boolean),
-      }));
-    };
-
-  const joinArray = (values: string[] | undefined) => (values ? values.join(', ') : '');
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await onSubmit(formState);
+
+    const parseNumber = (value: string, fallback = 0) => {
+      if (value.trim() === '') return fallback;
+      const parsed = Number(value);
+      return Number.isNaN(parsed) ? fallback : parsed;
+    };
+
+    const splitList = (value: string) =>
+      value
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean);
+
+    const payload: PersonaInput = {
+      name: formState.name.trim(),
+      age: Math.max(18, parseNumber(formState.age, 18)),
+      gender: formState.gender.trim(),
+      race: formState.race.trim(),
+      education: formState.education.trim(),
+      household_income: parseNumber(formState.household_income, 0),
+      housing_costs: parseNumber(formState.housing_costs, 0),
+      marital_status: formState.marital_status.trim(),
+      children: parseNumber(formState.children, 0),
+      occupation: formState.occupation.trim(),
+      household_composition: formState.household_composition.trim(),
+      neighborhood_history: formState.neighborhood_history.trim(),
+      civic_engagement: formState.civic_engagement.trim(),
+      primary_concerns: splitList(formState.primary_concerns),
+      goals: splitList(formState.goals),
+      traits: splitList(formState.traits),
+      metadata: initialPersona?.metadata ?? {},
+    };
+
+    await onSubmit(payload);
   };
 
   return (
@@ -126,121 +158,123 @@ export function PersonaFormModal({
 
         <form
           onSubmit={handleSubmit}
-          className="max-h-[70vh] space-y-4 overflow-y-auto px-6 py-5"
+          className="max-h-[70vh] flex flex-col"
         >
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <TextField
-              label="Name"
-              value={formState.name}
-              onChange={handleTextChange('name')}
+          <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <TextField
+                label="Name"
+                value={formState.name}
+                onChange={handleTextChange('name')}
+                required
+              />
+              <NumberField
+                label="Age"
+                value={formState.age}
+                onChange={handleTextChange('age')}
+                min={18}
+                required
+              />
+              <TextField
+                label="Gender"
+                value={formState.gender}
+                onChange={handleTextChange('gender')}
+                required
+              />
+              <TextField
+                label="Race/Ethnicity"
+                value={formState.race}
+                onChange={handleTextChange('race')}
+                required
+              />
+              <TextField
+                label="Education"
+                value={formState.education}
+                onChange={handleTextChange('education')}
+                required
+              />
+              <TextField
+                label="Occupation"
+                value={formState.occupation}
+                onChange={handleTextChange('occupation')}
+                required
+              />
+              <NumberField
+                label="Household Income (annual USD)"
+                value={formState.household_income}
+                onChange={handleTextChange('household_income')}
+                min={0}
+                required
+              />
+              <NumberField
+                label="Housing Costs (monthly USD)"
+                value={formState.housing_costs}
+                onChange={handleTextChange('housing_costs')}
+                min={0}
+                required
+              />
+              <TextField
+                label="Marital Status"
+                value={formState.marital_status}
+                onChange={handleTextChange('marital_status')}
+                required
+              />
+              <NumberField
+                label="Children"
+                value={formState.children}
+                onChange={handleTextChange('children')}
+                min={0}
+                required
+              />
+            </div>
+
+            <TextareaField
+              label="Household Composition"
+              rows={2}
+              value={formState.household_composition}
+              onChange={handleTextChange('household_composition')}
               required
             />
-            <NumberField
-              label="Age"
-              value={formState.age}
-              onChange={handleTextChange('age')}
-              min={18}
+
+            <TextareaField
+              label="Neighborhood History"
+              rows={2}
+              value={formState.neighborhood_history}
+              onChange={handleTextChange('neighborhood_history')}
               required
             />
-            <TextField
-              label="Gender"
-              value={formState.gender}
-              onChange={handleTextChange('gender')}
+
+            <TextareaField
+              label="Civic Engagement"
+              rows={2}
+              value={formState.civic_engagement}
+              onChange={handleTextChange('civic_engagement')}
               required
             />
-            <TextField
-              label="Race/Ethnicity"
-              value={formState.race}
-              onChange={handleTextChange('race')}
-              required
+
+            <TextareaField
+              label="Primary Concerns (comma separated)"
+              rows={2}
+              value={formState.primary_concerns}
+              onChange={handleTextChange('primary_concerns')}
             />
-            <TextField
-              label="Education"
-              value={formState.education}
-              onChange={handleTextChange('education')}
-              required
+
+            <TextareaField
+              label="Goals (comma separated)"
+              rows={2}
+              value={formState.goals}
+              onChange={handleTextChange('goals')}
             />
-            <TextField
-              label="Occupation"
-              value={formState.occupation}
-              onChange={handleTextChange('occupation')}
-              required
-            />
-            <NumberField
-              label="Household Income (annual USD)"
-              value={formState.household_income}
-              onChange={handleTextChange('household_income')}
-              min={0}
-              required
-            />
-            <NumberField
-              label="Housing Costs (monthly USD)"
-              value={formState.housing_costs}
-              onChange={handleTextChange('housing_costs')}
-              min={0}
-              required
-            />
-            <TextField
-              label="Marital Status"
-              value={formState.marital_status}
-              onChange={handleTextChange('marital_status')}
-              required
-            />
-            <NumberField
-              label="Children"
-              value={formState.children}
-              onChange={handleTextChange('children')}
-              min={0}
-              required
+
+            <TextareaField
+              label="Traits (comma separated)"
+              rows={2}
+              value={formState.traits}
+              onChange={handleTextChange('traits')}
             />
           </div>
 
-          <TextareaField
-            label="Household Composition"
-            rows={2}
-            value={formState.household_composition}
-            onChange={handleTextChange('household_composition')}
-            required
-          />
-
-          <TextareaField
-            label="Neighborhood History"
-            rows={2}
-            value={formState.neighborhood_history}
-            onChange={handleTextChange('neighborhood_history')}
-            required
-          />
-
-          <TextareaField
-            label="Civic Engagement"
-            rows={2}
-            value={formState.civic_engagement}
-            onChange={handleTextChange('civic_engagement')}
-            required
-          />
-
-          <TextareaField
-            label="Primary Concerns (comma separated)"
-            rows={2}
-            value={joinArray(formState.primary_concerns)}
-            onChange={handleArrayChange('primary_concerns')}
-          />
-
-          <TextareaField
-            label="Goals (comma separated)"
-            rows={2}
-            value={joinArray(formState.goals)}
-            onChange={handleArrayChange('goals')}
-          />
-
-          <TextareaField
-            label="Traits (comma separated)"
-            rows={2}
-            value={joinArray(formState.traits)}
-            onChange={handleArrayChange('traits')}
-          />
-
-          <footer className="sticky bottom-0 flex justify-end gap-3 border-t border-neutral-200 bg-white pt-4">
+          <footer className="flex justify-end gap-3 border-t border-neutral-200 bg-white px-6 py-4">
             <button
               type="button"
               onClick={onClose}
@@ -285,7 +319,7 @@ function TextField({ label, value, onChange, required }: TextFieldProps) {
 
 type NumberFieldProps = {
   label: string;
-  value: number;
+  value: string;
   onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   min?: number;
   required?: boolean;

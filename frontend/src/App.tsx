@@ -6,6 +6,7 @@ import {
   fetchMessages,
   fetchSessionDetail,
   fetchSessions,
+  regenerateSessionResponses,
   sendMessage,
   updatePersona,
 } from './api/client';
@@ -173,13 +174,11 @@ function App() {
     housing_plan,
     persona_count,
     census_tracts,
-    seed,
   }: {
     city: string;
     housing_plan: string;
     persona_count: number;
     census_tracts: string[];
-    seed?: number | null;
   }) => {
     setCreateLoading(true);
     setCreateError(null);
@@ -189,7 +188,6 @@ function App() {
         housing_plan,
         persona_count,
         census_tracts: census_tracts.length > 0 ? census_tracts : null,
-        seed,
       };
       const response = await createSession(payload);
       await loadSessions();
@@ -216,9 +214,11 @@ function App() {
         if (!prev) return prev;
         const updatedPersonas = [...prev.personas, result.persona];
         const filteredResponses = prev.responses.filter(
-          (response) => response.persona_id !== result.response.persona_id,
+          (response) => response.persona_id !== result.persona.persona_id,
         );
-        const updatedResponses = [...filteredResponses, result.response];
+        const updatedResponses = result.response
+          ? [...filteredResponses, result.response]
+          : filteredResponses;
         return {
           ...prev,
           session: {
@@ -227,7 +227,7 @@ function App() {
           },
           personas: updatedPersonas,
           responses: updatedResponses,
-          summary: result.summary ?? prev.summary,
+          summary: result.summary,
         };
       });
       setSelectedPersonaId(result.persona.persona_id);
@@ -250,14 +250,16 @@ function App() {
           persona.persona_id === personaId ? result.persona : persona,
         );
         const filteredResponses = prev.responses.filter(
-          (response) => response.persona_id !== result.response.persona_id,
+          (response) => response.persona_id !== result.persona.persona_id,
         );
-        const updatedResponses = [...filteredResponses, result.response];
+        const updatedResponses = result.response
+          ? [...filteredResponses, result.response]
+          : filteredResponses;
         return {
           ...prev,
           personas: updatedPersonas,
           responses: updatedResponses,
-          summary: result.summary ?? prev.summary,
+          summary: result.summary,
         };
       });
     } catch (error) {
@@ -314,9 +316,22 @@ function App() {
     setSelectedPersonaId(null);
   };
 
-  const handleContinueToDashboard = () => {
-    setView('dashboard');
-  };
+  const handleContinueToDashboard = useCallback(async () => {
+    if (!selectedSessionId) return;
+    setMutationInFlight(true);
+    setMutationError(null);
+    try {
+      await regenerateSessionResponses(selectedSessionId, { refresh_summary: true });
+      await loadSessionDetail(selectedSessionId);
+      setView('dashboard');
+    } catch (error) {
+      setMutationError(
+        error instanceof Error ? error.message : 'Unable to evaluate scenario.',
+      );
+    } finally {
+      setMutationInFlight(false);
+    }
+  }, [selectedSessionId, loadSessionDetail]);
 
   if (view === 'sessions') {
     return (

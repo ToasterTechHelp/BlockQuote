@@ -5,7 +5,6 @@ type FormData = {
   housing_plan: string;
   persona_count: number;
   census_tracts: string[];
-  seed?: number | null;
 };
 
 type Props = {
@@ -22,7 +21,6 @@ export function CreateSessionForm({ loading, error, onSubmit, onCancel }: Props)
   const [housingPlan, setHousingPlan] = useState('');
   const [personaCount, setPersonaCount] = useState(25);
   const [censusTracts, setCensusTracts] = useState('');
-  const [seed, setSeed] = useState<string>('');
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -38,7 +36,6 @@ export function CreateSessionForm({ loading, error, onSubmit, onCancel }: Props)
       housing_plan: housingPlan.trim(),
       persona_count: personaCount || 25,
       census_tracts: tracts,
-      seed: seed === '' ? undefined : Number(seed),
     });
   };
 
@@ -127,20 +124,6 @@ export function CreateSessionForm({ loading, error, onSubmit, onCancel }: Props)
           <p className="text-xs text-neutral-400">
             Leave blank to auto-detect tracts based on plan location.
           </p>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <label htmlFor="seed" className="text-sm font-medium text-neutral-700">
-            Seed (optional)
-          </label>
-          <input
-            id="seed"
-            type="number"
-            value={seed}
-            onChange={(event) => setSeed(event.target.value)}
-            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-700 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200"
-          />
-          <p className="text-xs text-neutral-400">Use a seed to reproduce persona selection.</p>
         </div>
       </div>
 

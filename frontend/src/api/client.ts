@@ -6,6 +6,7 @@
   PersonaInput,
   PersonaMutationResult,
   PersonaResponse,
+  ResponseRegenerateResult,
   ScenarioSummary,
   SessionDetail,
   SessionMeta,
@@ -115,13 +116,13 @@ type PersonaMutationPayload = PersonaInput;
 
 function mapPersonaMutationResult(data: {
   persona: Persona;
-  response: PersonaResponse;
-  summary: ScenarioSummary | null;
+  response?: PersonaResponse | null;
+  summary?: ScenarioSummary | null;
 }): PersonaMutationResult {
   return {
     persona: data.persona,
-    response: data.response,
-    summary: data.summary,
+    response: data.response ?? null,
+    summary: data.summary ?? null,
   };
 }
 
@@ -166,4 +167,24 @@ export async function deletePersona(
     },
   );
   return handleResponse<SessionDetail>(response);
+}
+
+type ResponseRegeneratePayload = {
+  persona_ids?: string[];
+  refresh_summary?: boolean;
+};
+
+export async function regenerateSessionResponses(
+  sessionId: string,
+  payload: ResponseRegeneratePayload = { refresh_summary: true },
+): Promise<ResponseRegenerateResult> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/sessions/${sessionId}/responses/regenerate`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return handleResponse<ResponseRegenerateResult>(response);
 }

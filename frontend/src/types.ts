@@ -73,7 +73,6 @@ export type CreateSessionPayload = {
   census_tracts?: string[] | null;
   persona_count?: number;
   housing_plan: string;
-  seed?: number | null;
 };
 
 export type PersonaInput = {
@@ -98,6 +97,11 @@ export type PersonaInput = {
 
 export type PersonaMutationResult = {
   persona: Persona;
-  response: PersonaResponse;
+  response: PersonaResponse | null;
+  summary: ScenarioSummary | null;
+};
+
+export type ResponseRegenerateResult = {
+  responses: PersonaResponse[];
   summary: ScenarioSummary | null;
 };

@@ -128,8 +128,8 @@ class PersonaUpdate(BaseModel):
 
 class PersonaMutationResponse(BaseModel):
     persona: PersonaOut
-    response: PersonaResponseOut
-    summary: ScenarioSummaryOut | None
+    response: PersonaResponseOut | None = None
+    summary: ScenarioSummaryOut | None = None
 
 
 class ResponseRegenerateRequest(BaseModel):

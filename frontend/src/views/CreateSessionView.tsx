@@ -8,7 +8,6 @@ type Props = {
     housing_plan: string;
     persona_count: number;
     census_tracts: string[];
-    seed?: number | null;
   }) => void;
   onCancel: () => void;
 };

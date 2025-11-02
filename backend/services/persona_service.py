@@ -90,28 +90,14 @@ class PersonaService:
         self.db.add(session_record)
         self.db.flush()
 
-        persona_records: Dict[str, PersonaRecord] = {}
         for persona in personas:
             record = to_persona_record(session_record.id, persona)
             session_record.personas.append(record)
-            persona_records[persona.persona_id] = record
         self.db.flush()
-
-        responses = self._generate_responses(housing_plan, personas)
-        for response in responses:
-            persona_record = persona_records.get(response.persona_id)
-            if not persona_record:
-                logger.warning("No persona record found for response persona_id=%s", response.persona_id)
-                continue
-            self._store_response(persona_record, response)
-
-        summary = self._generate_summary(session_record, self._collect_responses(session_record))
-        if summary:
-            session_record.summary = to_summary_record(session_record.id, summary)
 
         self.db.commit()
         self.db.refresh(session_record)
-        return session_record, personas, responses, summary
+        return session_record, personas, [], None
 
     def list_sessions(self, limit: int = 20) -> List[ScenarioSession]:
         return (
@@ -149,7 +135,7 @@ class PersonaService:
         self,
         session_id: str,
         persona_payload: Dict,
-    ) -> Tuple[Persona, PersonaResponse, Optional[ScenarioSummary]]:
+    ) -> Tuple[Persona, Optional[PersonaResponse], Optional[ScenarioSummary]]:
         session = self.get_session(session_id)
         persona = self._persona_from_payload(session, persona_payload)
 
@@ -161,35 +147,30 @@ class PersonaService:
         self.db.flush()
         session.persona_count = len(session.personas)
 
-        response = self._generate_persona_response(session.housing_plan, persona)
-        self._store_response(record, response)
-
-        summary = self._refresh_summary(session)
+        self._clear_session_summary(session)
 
         self.db.commit()
         self.db.refresh(session)
-        return persona, response, summary
+        return persona, None, None
 
     def update_persona(
         self,
         session_id: str,
         persona_id: str,
         updates: Dict,
-    ) -> Tuple[Persona, PersonaResponse, Optional[ScenarioSummary]]:
+    ) -> Tuple[Persona, Optional[PersonaResponse], Optional[ScenarioSummary]]:
         session = self.get_session(session_id)
         record = self._get_persona_record(session, persona_id)
 
         self._apply_persona_updates(record, updates)
         persona = persona_from_record(record)
 
-        response = self._generate_persona_response(session.housing_plan, persona)
-        self._store_response(record, response)
-
-        summary = self._refresh_summary(session)
+        self._clear_persona_responses(record)
+        self._clear_session_summary(session)
 
         self.db.commit()
         self.db.refresh(record)
-        return persona, response, summary
+        return persona, None, None
 
     def delete_persona(
         self,
@@ -203,7 +184,8 @@ class PersonaService:
         self.db.flush()
         session.persona_count = len(session.personas)
 
-        summary = self._refresh_summary(session)
+        self._clear_session_summary(session)
+        summary = None
         self.db.commit()
         return summary
 
@@ -356,6 +338,15 @@ class PersonaService:
     # ------------------------------------------------------------------
     # Internal helpers
     # ------------------------------------------------------------------
+    def _clear_persona_responses(self, record: PersonaRecord) -> None:
+        for response_record in list(record.responses):
+            self.db.delete(response_record)
+
+    def _clear_session_summary(self, session: ScenarioSession) -> None:
+        if session.summary:
+            self.db.delete(session.summary)
+            session.summary = None
+
     def _init_openai_client(self) -> Optional[OpenAIClient]:
         if not self.settings.openai_api_key:
             return None
@@ -578,10 +569,14 @@ class PersonaService:
         persona_id = payload.get("persona_id") or self._generate_persona_id(session)
         metadata = payload.get("metadata") or {}
 
+        age_value = int(payload["age"])
+        if age_value < 18:
+            raise ValueError("Personas must be at least 18 years old.")
+
         return Persona(
             persona_id=persona_id,
             name=payload["name"],
-            age=payload["age"],
+            age=age_value,
             gender=payload["gender"],
             race=payload["race"],
             education=payload["education"],

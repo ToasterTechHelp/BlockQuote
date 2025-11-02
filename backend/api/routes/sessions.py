@@ -96,7 +96,9 @@ def add_persona(
 
     return PersonaMutationResponse(
         persona=PersonaOut.model_validate(persona.__dict__),
-        response=PersonaResponseOut.model_validate(response.__dict__),
+        response=(
+            PersonaResponseOut.model_validate(response.__dict__) if response else None
+        ),
         summary=ScenarioSummaryOut.model_validate(summary.__dict__) if summary else None,
     )
 
@@ -123,7 +125,9 @@ def update_persona(
 
     return PersonaMutationResponse(
         persona=PersonaOut.model_validate(persona.__dict__),
-        response=PersonaResponseOut.model_validate(response.__dict__),
+        response=(
+            PersonaResponseOut.model_validate(response.__dict__) if response else None
+        ),
         summary=ScenarioSummaryOut.model_validate(summary.__dict__) if summary else None,
     )
 

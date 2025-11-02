@@ -22,8 +22,8 @@ class PersonaGenerationRequest(BaseModel):
 class PersonaGenerationResponse(BaseModel):
     session_id: str
     personas: list[PersonaOut]
-    responses: list[PersonaResponseOut]
-    summary: ScenarioSummaryOut | None
+    responses: list[PersonaResponseOut] = Field(default_factory=list)
+    summary: ScenarioSummaryOut | None = None
 
 
 router = APIRouter()
@@ -47,7 +47,9 @@ def generate_personas(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     persona_payload = [PersonaOut.model_validate(per.__dict__) for per in personas]
-    response_payload = [PersonaResponseOut.model_validate(res.__dict__) for res in responses]
+    response_payload = [
+        PersonaResponseOut.model_validate(res.__dict__) for res in responses
+    ] if responses else []
     summary_payload = (
         ScenarioSummaryOut.model_validate(summary.__dict__) if summary else None
     )

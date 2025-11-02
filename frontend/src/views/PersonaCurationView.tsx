@@ -69,9 +69,10 @@ export function PersonaCurationView({
             </button>
             <button
               onClick={onContinue}
-              className="rounded-md bg-primary-500 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-300"
+              disabled={mutationInFlight}
+              className="rounded-md bg-primary-500 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-300 disabled:cursor-not-allowed disabled:bg-primary-300 disabled:opacity-70"
             >
-              Continue to Dashboard
+              {mutationInFlight ? 'Preparing scenario...' : 'Continue to Dashboard'}
             </button>
           </div>
         </div>
