@@ -1,0 +1,90 @@
+# --- OS cruft ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.Trashes
+.AppleDouble
+.LSOverride
+$RECYCLE.BIN/
+
+# --- Editors/IDEs ---
+.vscode/
+.idea/
+*.iml
+
+# --- Logs & temp ---
+logs/
+*.log
+*.tmp
+tmp/
+*.swp
+*.swo
+
+# --- Node/JS ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+# Keep lockfiles committed (recommended)
+# !package-lock.json
+# !yarn.lock
+# !pnpm-lock.yaml
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.pytype/
+.pyre/
+.ruff_cache/
+.coverage*
+htmlcov/
+.dist-info/
+pip-wheel-metadata/
+
+# Packaging/build artifacts
+build/
+dist/
+.eggs/
+*.egg-info/
+*.egg
+
+# Virtual envs & dotenv secrets
+.venv/
+venv/
+env/
+ENV/
+.env
+.env.*
+.envrc
+
+# --- C / C++ / compiled ---
+*.o
+*.obj
+*.out
+*.a
+*.so
+*.dll
+*.exe
+
+# --- Databases & local data ---
+*.sqlite3
+*.db
+*.db-journal
+data/
+
+# --- Docker/local cache ---
+docker-compose.override.yml
+.docker/
+**/.docker-cache/
+**/.cache/
+
+# --- Git config (local) ---
+.git-credentials
+.gitconfig.local
