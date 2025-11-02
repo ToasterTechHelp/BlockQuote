@@ -1,10 +1,10 @@
-type Props = {
+﻿type Props = {
   message?: string;
 };
 
-export function LoadingState({ message = 'Loading…' }: Props) {
+export function LoadingState({ message = 'Loading...' }: Props) {
   return (
-    <div className="flex items-center justify-center gap-3 rounded-lg border border-dashed border-slate-200 bg-white/60 p-6 text-sm text-slate-500">
+    <div className="flex items-center justify-center gap-3 rounded-lg border border-dashed border-neutral-200 bg-white/60 p-6 text-sm text-neutral-500">
       <svg
         className="h-5 w-5 animate-spin text-primary-500"
         xmlns="http://www.w3.org/2000/svg"

@@ -1,4 +1,4 @@
-export type SessionMeta = {
+﻿export type SessionMeta = {
   session_id: string;
   city: string;
   persona_count: number;
@@ -74,4 +74,30 @@ export type CreateSessionPayload = {
   persona_count?: number;
   housing_plan: string;
   seed?: number | null;
+};
+
+export type PersonaInput = {
+  name: string;
+  age: number;
+  gender: string;
+  race: string;
+  education: string;
+  household_income: number;
+  housing_costs: number;
+  marital_status: string;
+  children: number;
+  occupation: string;
+  household_composition: string;
+  neighborhood_history: string;
+  civic_engagement: string;
+  primary_concerns: string[];
+  goals: string[];
+  traits: string[];
+  metadata?: Record<string, unknown>;
+};
+
+export type PersonaMutationResult = {
+  persona: Persona;
+  response: PersonaResponse;
+  summary: ScenarioSummary | null;
 };
